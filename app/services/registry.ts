@@ -59,6 +59,7 @@ export interface ModelDef {
   upscaleOptions?: UpscaleOptions;
   singleImageParam?: boolean; // WaveSpeed edit models that take a single `image` param instead of `images`
   outputModalities?: string[]; // OpenRouter modalities; default ['image','text'], image-only models use ['image']
+  openrouterImageApi?: boolean; // OpenRouter Image API (/images) instead of Chat Completions
   resolutions: string[];// display tokens, e.g. ['1K','2K','4K']; [] = N/A
   defaultResolution?: string;
   outputFormats?: string[];
@@ -75,6 +76,7 @@ const NB2_RATIOS = [...STD, ...EXTREME];
 const SEEDREAM_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3', '21:9'];
 const GROK_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3'];
 const FAL_GROK_RATIOS = ['2:1', '16:9', '4:3', '3:2', '1:1', '2:3', '3:4', '9:16', '1:2'];
+const QWEN_IMAGE_3_RATIOS = ['1:1', '1:2', '1:4', '2:1', '2:3', '3:2', '3:4', '4:1', '4:3', '4:5', '5:4', '9:16', '16:9'];
 
 const PROVIDER_LABELS: Record<Provider, string> = {
   fal: 'fal.ai',
@@ -460,6 +462,28 @@ export const MODELS: ModelDef[] = [
     resolutions: ['2K', '4K'], // OpenRouter image_config.image_size
     defaultResolution: '2K',
     pricing: { kind: 'flat', usd: 0.04 },
+  },
+  {
+    key: 'openrouter:qwen-image-3-pro',
+    provider: 'openrouter',
+    apiModel: 'qwen/qwen-image-3-pro',
+    label: 'Qwen Image 3 Pro',
+    tag: 'OpenRouter · pro',
+    input: 'both',
+    maxImages: 4,
+    ratios: QWEN_IMAGE_3_RATIOS,
+    // Photo-Shot keeps a 2K minimum even though OpenRouter also offers 1K.
+    resolutions: ['2K'],
+    defaultResolution: '2K',
+    outputModalities: ['image'],
+    openrouterImageApi: true,
+    pricing: {
+      kind: 'perResolutionPlusImages',
+      usd: { '2K': 0.075 },
+      extraImageUsd: 0.003,
+      includedImages: 0,
+    },
+    notes: 'Text-to-image and image editing with up to 4 reference images.',
   },
 ];
 

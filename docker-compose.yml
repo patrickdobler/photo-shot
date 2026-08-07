@@ -37,7 +37,7 @@ services:
   # to http://photo-shot:80 over the internal network. Leave CLOUDFLARE_TUNNEL_TOKEN
   # empty in .env to disable it.
   cloudflared:
-    image: cloudflare/cloudflared:2026.5.0
+    image: cloudflare/cloudflared:2026.7.3
     container_name: photo-shot-cloudflared
     restart: unless-stopped
     command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}

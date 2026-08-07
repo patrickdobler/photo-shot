@@ -330,6 +330,46 @@ const generateWavespeed = async (def: ModelDef, o: RunOpts, ratio: string): Prom
 
 const generateOpenrouter = async (def: ModelDef, o: RunOpts, ratio: string): Promise<{ url: string; cost: number | null }> => {
   if (!PROVIDER_AVAILABLE.openrouter) throw new Error("No OpenRouter API key configured on the server.");
+
+  if (def.openrouterImageApi) {
+    const references = await Promise.all(o.images.map((img) => fileToDataUri(img.file)));
+    const body: Record<string, unknown> = {
+      model: def.apiModel,
+      prompt: o.prompt || "Professional high-quality edit and enhancement.",
+      n: 1,
+    };
+    if (ratio) body.aspect_ratio = ratio;
+    if (o.resolution) body.resolution = o.resolution;
+    if (references.length > 0) {
+      body.input_references = references.map((url) => ({
+        type: 'image_url',
+        image_url: { url },
+      }));
+    }
+
+    const response = await Promise.race([
+      fetch(`${API_OPENROUTER_BASE}/images`, {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(body),
+        signal: o.signal,
+      }),
+      abortRejection(o.signal),
+    ]);
+    if (!response.ok) {
+      const text = await response.text();
+      let data: any; try { data = JSON.parse(text); } catch { data = { error: { message: text } }; }
+      throw new Error(data.error?.message || `OpenRouter image generation failed: ${response.status}`);
+    }
+    const data = await response.json();
+    const image = data.data?.[0];
+    const cost = typeof data.usage?.cost === 'number' ? data.usage.cost : null;
+    if (typeof image?.b64_json === 'string' && image.b64_json) {
+      return { url: `data:${image.media_type || 'image/png'};base64,${image.b64_json}`, cost };
+    }
+    throw new Error("OpenRouter returned no image data.");
+  }
+
   const content: any[] = [{ type: 'text', text: o.prompt || "Professional high-quality edit and enhancement." }];
   for (const img of o.images) {
     content.push({ type: 'image_url', image_url: { url: await fileToDataUri(img.file) } });

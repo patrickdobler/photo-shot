@@ -54,7 +54,7 @@ const CONCEPTS: { term: string; desc: string }[] = [
 const PROVIDER_BLURB: Record<Provider, string> = {
   fal: 'Seedream, Nano Banana, GPT Image and Grok editing, plus dedicated Crystal and SeedVR2 upscalers.',
   wavespeed: 'A large marketplace: Seedream, several Nano Banana variants, GPT Image and Grok. The widest choice, plus 4K and 8K options.',
-  openrouter: 'One balance routed to Gemini, GPT Image and Seedream. Adds the FLEX option for cheaper, slower runs.',
+  openrouter: 'One balance routed to Nano Banana, GPT Image, Seedream and Qwen Image 3 Pro. Adds FLEX for selected cheaper, slower runs.',
 };
 
 const ProviderTable: React.FC<{ provider: Provider }> = ({ provider }) => {
