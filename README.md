@@ -100,15 +100,15 @@ available offline; AI generation still requires a network connection.
 
 ## Supported providers and models
 
-Photo-Shot currently includes 24 model integrations. The in-app **Guide** is
+Photo-Shot currently includes 29 model integrations. The in-app **Guide** is
 generated from the same model registry as the editor, so its options and price
 information stay aligned with the UI.
 
 | Provider | Models | Notes |
 | --- | --- | --- |
-| **fal.ai** | Seedream v5 Lite, Seedream v5 Pro, Seedream v4.5, Grok Imagine, Grok Imagine Quality, Nano Banana 2, Nano Banana Pro, GPT Image 2, Crystal Upscaler, SeedVR2 Upscaler | Image editing and a separate upscale category |
-| **WaveSpeed** | Seedream v5 Pro, Seedream v5 Lite, Seedream v4.5, Nano Banana 2, Nano Banana 2 Fast, Nano Banana Pro, Nano Banana Pro Ultra, GPT Image 2, Grok Imagine | Seedream v5 Lite supports up to 4K; Nano Banana Pro Ultra includes selected 8K output |
-| **OpenRouter** | Nano Banana 2, Nano Banana Pro, GPT Image 2, Seedream v4.5, Qwen Image 3 Pro | Includes supported routed-model options such as FLEX processing and Qwen's dedicated Image API |
+| **fal.ai** | Reve 2.1, Seedream v5 Lite, Seedream v5 Pro, Seedream v4.5, Grok Imagine, Grok Imagine Quality, Grok Imagine 2.0, Nano Banana 2, Nano Banana Pro, GPT Image 2, Crystal Upscaler, SeedVR2 Upscaler | Reve 2.1 provides native 4K editing; dedicated upscalers have their own category |
+| **WaveSpeed** | Reve 2.1, Seedream v5 Pro, Seedream v5 Lite, Seedream v4.5, Nano Banana 2, Nano Banana 2 Fast, Nano Banana Pro, Nano Banana Pro Ultra, GPT Image 2, Grok Imagine | Reve 2.1 provides native 4K editing; Nano Banana Pro Ultra includes selected 8K output |
+| **OpenRouter** | Nano Banana 2, Nano Banana Pro, GPT Image 2, Seedream 5.0 Lite, Seedream v4.5, Qwen Image 3 Pro, Grok Imagine 2.0 | Includes supported routed-model options such as FLEX processing and dedicated Image API models |
 
 Provider prices and capabilities can change. Treat the estimate as guidance and
 check the selected provider before running large batches.

@@ -20,6 +20,7 @@ export type Pricing =
   | { kind: 'flatPlusImages'; usd: number; extraImageUsd: number; includedImages: number }
   | { kind: 'perResolutionPlusImages'; usd: Record<string, number>; extraImageUsd: number; includedImages: number }
   | { kind: 'qualityRes'; usd: Record<string, Record<string, number>> } // quality -> resolution -> price
+  | { kind: 'qualityResPlusImages'; usd: Record<string, Record<string, number>>; extraImageUsd: number; includedImages: number }
   | { kind: 'qualityResEstimate'; usd: Record<string, Record<string, number>> }
   | { kind: 'perMegapixel'; usd: number }
   | { kind: 'from'; usd: number }                                   // "from $X / image"
@@ -56,8 +57,9 @@ export interface ModelDef {
   resolutionPixelBudgets?: Record<string, number>; // area budget selected by resolution tier
   baseLongEdge?: number;// resolution-less model with a fixed long edge
   resolutionLongEdges?: Record<string, number>; // model-specific long-edge caps
+  sendResolution?: boolean; // false when resolution is fixed by the model and not an API parameter
   upscaleOptions?: UpscaleOptions;
-  singleImageParam?: boolean; // WaveSpeed edit models that take a single `image` param instead of `images`
+  singleImageParam?: boolean; // edit models that take one scalar image field instead of an image array
   outputModalities?: string[]; // OpenRouter modalities; default ['image','text'], image-only models use ['image']
   openrouterImageApi?: boolean; // OpenRouter Image API (/images) instead of Chat Completions
   resolutions: string[];// display tokens, e.g. ['1K','2K','4K']; [] = N/A
@@ -76,7 +78,10 @@ const NB2_RATIOS = [...STD, ...EXTREME];
 const SEEDREAM_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3', '21:9'];
 const GROK_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3'];
 const FAL_GROK_RATIOS = ['2:1', '16:9', '4:3', '3:2', '1:1', '2:3', '3:4', '9:16', '1:2'];
+const GROK_V2_RATIOS = ['2:1', '20:9', '19.5:9', '16:9', '4:3', '3:2', '1:1', '2:3', '3:4', '9:16', '9:19.5', '9:20', '1:2'];
+const REVE_RATIOS = ['4:1', '3:1', '21:9', '2:1', '17:9', '16:9', '3:2', '4:3', '5:4', '1:1', '4:5', '3:4', '2:3', '9:16', '1:2', '1:3', '1:4'];
 const QWEN_IMAGE_3_RATIOS = ['1:1', '1:2', '1:4', '2:1', '2:3', '3:2', '3:4', '4:1', '4:3', '4:5', '5:4', '9:16', '16:9'];
+const OPENROUTER_SEEDREAM_V5_RATIOS = ['1:1', '1:2', '2:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '9:19.5', '19.5:9', '9:20', '20:9', '9:21', '21:9'];
 
 const PROVIDER_LABELS: Record<Provider, string> = {
   fal: 'fal.ai',
@@ -118,6 +123,47 @@ export const MODELS: ModelDef[] = [
     defaultResolution: '2K',
     outputFormats: ['jpeg', 'png', 'webp'],
     pricing: { kind: 'perResolutionPlusImages', usd: { '1K': 0.05, '2K': 0.07 }, extraImageUsd: 0.01, includedImages: 0 },
+  },
+  {
+    key: 'fal:grok-imagine-v2-edit',
+    provider: 'fal',
+    apiModel: 'xai/grok-imagine-image/v2.0/edit',
+    label: 'Grok Imagine 2.0',
+    tag: 'Edit · latest',
+    input: 'edit',
+    maxImages: 3,
+    ratios: GROK_V2_RATIOS,
+    resolutions: ['2K'],
+    defaultResolution: '2K',
+    outputFormats: ['jpeg', 'png', 'webp'],
+    pricing: {
+      kind: 'qualityResPlusImages',
+      usd: {
+        low: { '2K': 0.06 },
+        medium: { '2K': 0.08 },
+      },
+      extraImageUsd: 0.01,
+      includedImages: 0,
+    },
+    extras: { quality: { values: ['low', 'medium'], default: 'medium' } },
+  },
+  {
+    key: 'fal:reve-2.1-edit',
+    provider: 'fal',
+    apiModel: 'reve/2.1/edit',
+    label: 'Reve 2.1',
+    tag: 'Edit · native 4K',
+    input: 'edit',
+    maxImages: 1,
+    singleImageParam: true,
+    ratios: REVE_RATIOS,
+    resolutions: ['4K'],
+    defaultResolution: '4K',
+    resolutionPixelBudgets: { '4K': 4096 * 4096 },
+    sendResolution: false,
+    outputFormats: ['png', 'jpeg', 'webp'],
+    pricing: { kind: 'flat', usd: 0.25 },
+    notes: 'Native 16-megapixel output; 1:1 renders at 4096 × 4096.',
   },
   {
     key: 'fal:nano-banana-2-edit',
@@ -254,6 +300,24 @@ export const MODELS: ModelDef[] = [
   },
 
   // --- WaveSpeed -----------------------------------------------------------
+  {
+    key: 'wavespeed:reve-2.1-edit',
+    provider: 'wavespeed',
+    apiModel: 'reve/2.1/edit',
+    label: 'Reve 2.1',
+    tag: 'Edit · native 4K',
+    input: 'edit',
+    maxImages: 1,
+    singleImageParam: true,
+    ratios: REVE_RATIOS,
+    resolutions: ['4K'],
+    defaultResolution: '4K',
+    resolutionPixelBudgets: { '4K': 4096 * 4096 },
+    sendResolution: false,
+    outputFormats: ['png', 'jpeg', 'webp'],
+    pricing: { kind: 'flat', usd: 0.28 },
+    notes: 'Native 16-megapixel output; 1:1 renders at 4096 × 4096.',
+  },
   {
     key: 'wavespeed:seedream-v5-pro-edit',
     provider: 'wavespeed',
@@ -464,6 +528,22 @@ export const MODELS: ModelDef[] = [
     pricing: { kind: 'flat', usd: 0.04 },
   },
   {
+    key: 'openrouter:seedream-5-0-lite',
+    provider: 'openrouter',
+    apiModel: 'bytedance-seed/seedream-5-0-lite',
+    label: 'Seedream 5.0 Lite',
+    tag: 'OpenRouter · latest',
+    input: 'both',
+    maxImages: 14,
+    ratios: OPENROUTER_SEEDREAM_V5_RATIOS,
+    resolutions: ['2K', '4K'],
+    defaultResolution: '2K',
+    outputModalities: ['image'],
+    openrouterImageApi: true,
+    pricing: { kind: 'flat', usd: 0.035 },
+    notes: 'Text-to-image and image editing with up to 14 reference images.',
+  },
+  {
     key: 'openrouter:qwen-image-3-pro',
     provider: 'openrouter',
     apiModel: 'qwen/qwen-image-3-pro',
@@ -484,6 +564,31 @@ export const MODELS: ModelDef[] = [
       includedImages: 0,
     },
     notes: 'Text-to-image and image editing with up to 4 reference images.',
+  },
+  {
+    key: 'openrouter:grok-imagine-image-2',
+    provider: 'openrouter',
+    apiModel: 'x-ai/grok-imagine-image-2.0',
+    label: 'Grok Imagine 2.0',
+    tag: 'OpenRouter · latest',
+    input: 'both',
+    maxImages: 3,
+    ratios: GROK_V2_RATIOS,
+    resolutions: ['2K'],
+    defaultResolution: '2K',
+    outputModalities: ['image'],
+    openrouterImageApi: true,
+    pricing: {
+      kind: 'qualityResPlusImages',
+      usd: {
+        low: { '2K': 0.06 },
+        medium: { '2K': 0.08 },
+      },
+      extraImageUsd: 0.01,
+      includedImages: 0,
+    },
+    extras: { quality: { values: ['low', 'medium'], default: 'medium' } },
+    notes: 'Text-to-image and image editing with up to 3 reference images.',
   },
 ];
 
@@ -676,6 +781,11 @@ export const computeCost = (def: ModelDef, sel: CostInput = {}): CostResult => {
   } else if (p.kind === 'qualityRes') {
     const q = sel.quality || def.extras?.quality?.default || 'medium';
     usd = p.usd[q]?.[res] ?? null;
+  } else if (p.kind === 'qualityResPlusImages') {
+    const q = sel.quality || def.extras?.quality?.default || 'medium';
+    const base = p.usd[q]?.[res];
+    const count = sel.imageCount ?? (def.input === 'edit' ? 1 : p.includedImages);
+    usd = base == null ? null : base + Math.max(0, count - p.includedImages) * p.extraImageUsd;
   } else if (p.kind === 'qualityResEstimate') {
     const q = sel.quality || def.extras?.quality?.default || 'medium';
     usd = p.usd[q]?.[res] ?? null;

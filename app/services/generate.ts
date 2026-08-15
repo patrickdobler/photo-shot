@@ -247,7 +247,8 @@ const generateFal = async (
     if (def.outputFormats) body.output_format = o.outputFormat || def.outputFormats[0];
   } else {
     body.prompt = o.prompt || "Professional high-quality edit and enhancement.";
-    body.image_urls = uris;
+    if (def.singleImageParam) body.image_url = uris[0];
+    else body.image_urls = uris;
     body.num_images = 1;
 
     if (def.apiModel.includes('seedream')) {
@@ -267,10 +268,13 @@ const generateFal = async (
       body.output_format = o.outputFormat || def.outputFormats?.[0] || 'png';
     } else {
       body.aspect_ratio = o.ratio === 'auto' ? 'auto' : ratio;
-      body.resolution = def.apiModel.includes('grok-imagine')
-        ? o.resolution.toLowerCase()
-        : o.resolution;
+      if (def.sendResolution !== false && o.resolution) {
+        body.resolution = def.apiModel.includes('grok-imagine')
+          ? o.resolution.toLowerCase()
+          : o.resolution;
+      }
       if (def.outputFormats) body.output_format = o.outputFormat || def.outputFormats[0];
+      if (def.extras?.quality) body.quality = o.quality || def.extras.quality.default;
       if (o.webSearch && def.extras?.webSearch) body.enable_web_search = true;
     }
   }
@@ -318,7 +322,7 @@ const generateWavespeed = async (def: ModelDef, o: RunOpts, ratio: string): Prom
   } else {
     // nano-banana family + gpt-image-2
     if (ratio) body.aspect_ratio = ratio;
-    if (o.resolution) body.resolution = wavespeedResolution(o.resolution);
+    if (def.sendResolution !== false && o.resolution) body.resolution = wavespeedResolution(o.resolution);
     if (def.outputFormats) body.output_format = o.outputFormat || def.outputFormats[0];
     if (def.extras?.quality) body.quality = o.quality || def.extras.quality.default;
     if (o.webSearch && def.extras?.webSearch) body.enable_web_search = true;
@@ -340,6 +344,7 @@ const generateOpenrouter = async (def: ModelDef, o: RunOpts, ratio: string): Pro
     };
     if (ratio) body.aspect_ratio = ratio;
     if (o.resolution) body.resolution = o.resolution;
+    if (def.extras?.quality) body.quality = o.quality || def.extras.quality.default;
     if (references.length > 0) {
       body.input_references = references.map((url) => ({
         type: 'image_url',
